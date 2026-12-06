@@ -3,6 +3,7 @@ package openapi
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"slices"
 )
 
@@ -53,6 +54,20 @@ func (t Types) MarshalJSON() ([]byte, error) {
 	}
 
 	return json.Marshal([]string(t))
+}
+
+func (t *Types) UnmarshalJSON(data []byte) error {
+	if len(data) > 0 && data[0] == '"' {
+		var name string
+		if err := json.Unmarshal(data, &name); err != nil {
+			return err
+		}
+		*t = Types{name}
+
+		return nil
+	}
+
+	return json.Unmarshal(data, (*[]string)(t))
 }
 
 func Ref(name string) *Schema {
@@ -195,6 +210,30 @@ func (p *Properties) MarshalJSON() ([]byte, error) {
 	buf.WriteByte('}')
 
 	return buf.Bytes(), nil
+}
+
+// UnmarshalJSON keeps the properties in the order the document lists them.
+func (p *Properties) UnmarshalJSON(data []byte) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	if tok, err := dec.Token(); err != nil {
+		return err
+	} else if tok != json.Delim('{') {
+		return fmt.Errorf("properties: expected an object, got %v", tok)
+	}
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		s := &Schema{}
+		if err := dec.Decode(s); err != nil {
+			return err
+		}
+		p.Set(tok.(string), s)
+	}
+	_, err := dec.Token()
+
+	return err
 }
 
 // Object builds an object schema from name and schema pairs, in order.

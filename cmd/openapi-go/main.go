@@ -1,7 +1,7 @@
 // Command openapi-go writes an OpenAPI document for a Laravel for Go app.
 //
 //	laravel route:list --json --middleware > routes.json
-//	openapi-go -dir . -routes routes.json -config openapi.config.json -o openapi.json
+//	openapi-go -dir . -routes routes.json -config openapi.config.json -o openapi.json -docs docs
 //
 // The config file holds laravel.Config's fields as JSON, apart from Dir,
 // Routes and Warn.
@@ -13,10 +13,12 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"go.laravel.com/web"
 
 	"github.com/mattmiranda55/openapi-go/laravel"
+	"github.com/mattmiranda55/openapi-go/markdown"
 )
 
 // listedRoute is one route as `laravel route:list --json` prints it.
@@ -34,15 +36,19 @@ func main() {
 	routesPath := flag.String("routes", "", "the output of `laravel route:list --json --middleware`")
 	configPath := flag.String("config", "", "a JSON file with the generator's settings")
 	out := flag.String("o", "", "where to write the document; stdout when empty")
+	docs := flag.String("docs", "", "a directory to write llms.txt, llms-full.txt and the Markdown pages to")
+	docsURL := flag.String("docs-url", "", "the URL the docs directory is served at, for links in llms.txt")
+	specURL := flag.String("spec-url", "", "the document's URL or file name, for the link in llms.txt; openapi.json when empty")
 	flag.Parse()
 
-	if err := run(*dir, *routesPath, *configPath, *out); err != nil {
+	opts := markdown.Options{BaseURL: *docsURL, Spec: *specURL}
+	if err := run(*dir, *routesPath, *configPath, *out, *docs, opts); err != nil {
 		fmt.Fprintln(os.Stderr, "openapi-go:", err)
 		os.Exit(1)
 	}
 }
 
-func run(dir, routesPath, configPath, out string) error {
+func run(dir, routesPath, configPath, out, docs string, opts markdown.Options) error {
 	if routesPath == "" || configPath == "" {
 		return fmt.Errorf("-routes and -config are required")
 	}
@@ -77,11 +83,30 @@ func run(dir, routesPath, configPath, out string) error {
 		return err
 	}
 	if out == "" {
-		_, err = os.Stdout.Write(data)
+		if _, err := os.Stdout.Write(data); err != nil {
+			return err
+		}
+	} else if err := os.WriteFile(out, data, 0o644); err != nil {
 		return err
 	}
 
-	return os.WriteFile(out, data, 0o644)
+	if docs == "" {
+		return nil
+	}
+	files, err := markdown.Render(doc, opts)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(docs, 0o755); err != nil {
+		return err
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(docs, name), content, 0o644); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func readJSON(path string, v any) error {
