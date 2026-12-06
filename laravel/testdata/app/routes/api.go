@@ -9,9 +9,13 @@ import (
 	"app/handlers/contacts"
 	"app/handlers/me"
 	"app/middleware"
+	apidocs "app/resources/api"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
+	route.Handle("GET /openapi.json", apidocs.Handler())
+	route.Handle("GET /docs/{file}", apidocs.Handler())
+
 	authed := route.Middleware(middleware.Authenticate{}, laramw.ThrottlePerMinute(120))
 
 	authed.Get("/me", me.Show).Name("me.show")

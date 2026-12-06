@@ -3,14 +3,10 @@ package laravel_test
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"flag"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
-
-	"go.laravel.com/web"
 
 	"github.com/mattmiranda55/openapi-go/laravel"
 	"github.com/mattmiranda55/openapi-go/openapi"
@@ -18,26 +14,12 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the golden files")
 
-func sampleRoutes(t *testing.T, dir string) []web.Route {
-	t.Helper()
-	cmd := exec.Command("go", "run", "./cmd/routes")
-	cmd.Dir = dir
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("listing the sample app's routes: %v\n%s", err, stderr.String())
-	}
-	var routes []web.Route
-	if err := json.Unmarshal(out, &routes); err != nil {
-		t.Fatal(err)
-	}
-
-	return routes
-}
-
 func TestSampleApp(t *testing.T) {
 	dir, err := filepath.Abs("testdata/app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes, err := laravel.Routes(context.Background(), dir, "app/bootstrap")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +27,7 @@ func TestSampleApp(t *testing.T) {
 	var warnings []string
 	doc, err := laravel.Generate(context.Background(), laravel.Config{
 		Dir:     dir,
-		Routes:  sampleRoutes(t, dir),
+		Routes:  routes,
 		Include: []string{"/api/v1/*"},
 		Info:    openapi.Info{Title: "Sample API", Version: "1.0.0"},
 		Servers: []openapi.Server{{URL: "https://example.test/api/v1"}},

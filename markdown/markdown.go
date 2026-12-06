@@ -14,10 +14,10 @@ import (
 type Options struct {
 	// BaseURL goes in front of each file name in llms.txt links, such as
 	// "https://example.com/api/v1/docs/". Links are relative when empty.
-	BaseURL string
+	BaseURL string `json:"baseUrl"`
 	// Spec is the OpenAPI document's file name or URL, linked from llms.txt.
 	// It's "openapi.json" when empty.
-	Spec string
+	Spec string `json:"spec"`
 }
 
 const schemasFile = "schemas.md"

@@ -4,6 +4,7 @@ go 1.27
 
 require (
 	go.laravel.com v0.2.0
+	golang.org/x/mod v0.43.0
 	golang.org/x/tools v0.53.0
 )
 
@@ -15,6 +16,5 @@ require (
 	go.opentelemetry.io/otel v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 )

@@ -1,0 +1,414 @@
+# Sample API
+
+> Reference for the Sample API, version 1.0.0.
+
+Base URL: `https://example.test`.
+Authenticate with an `Authorization: Bearer <token>` header. Token format: token.
+
+## Companies
+
+### List companies
+
+`GET /api/v1/companies`
+
+Requires authentication.
+
+#### Query parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `page` | integer | No | The page number, from 1. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | [CompanyPage](#companypage) | OK |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+### Create company
+
+`POST /api/v1/companies`
+
+Requires authentication.
+
+#### Request body
+
+Send `application/json` with these fields.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | Must be unique in companies.name. At least 2 characters. At most 120 characters. |
+| `domain` | string or null | No | Matches `^[a-z0-9.-]+$`. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 201 | [Company](#company) | Created |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 422 | [ValidationError](#validationerror) | The input failed validation. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+### Show company
+
+`GET /api/v1/companies/{company}`
+
+Requires authentication.
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `company` | integer (int64) | Yes | The company's ID. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | [Company](#company) | OK |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 404 | [Error](#error) | A record in the path doesn't exist. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+### Update company
+
+`PATCH /api/v1/companies/{company}`
+
+PUT works the same way.
+
+Requires authentication.
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `company` | integer (int64) | Yes | The company's ID. |
+
+#### Request body
+
+Send `application/json` with these fields.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | Must be unique in companies.name. At least 2 characters. At most 120 characters. |
+| `domain` | string or null | No | Matches `^[a-z0-9.-]+$`. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | [Company](#company) | OK |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 404 | [Error](#error) | A record in the path doesn't exist. |
+| 422 | [ValidationError](#validationerror) | The input failed validation. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+### Delete company
+
+`DELETE /api/v1/companies/{company}`
+
+Requires authentication.
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `company` | integer (int64) | Yes | The company's ID. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 204 | None | No Content |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 404 | [Error](#error) | A record in the path doesn't exist. |
+| 409 | [Error](#error) | Conflict |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+## Contacts
+
+### List contacts
+
+`GET /api/v1/contacts`
+
+Requires the `contacts:read` scope.
+
+#### Query parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `search` | string | No |  |
+| `status` | string, one of `lead`, `customer`, `archived` | No |  |
+| `company_id` | integer (int64) | No |  |
+| `per_page` | integer (int64) | No |  |
+| `sort` | string, one of `name`, `-name`, `created_at`, `-created_at` | No |  |
+| `cursor` | string | No | The cursor of the page to read, from next_cursor or prev_cursor. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | [ContactCursorPage](#contactcursorpage) | OK |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 403 | [Error](#error) | The request isn't allowed to do this. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+### Create contact
+
+`POST /api/v1/contacts`
+
+Requires the `contacts:read` and `contacts:write` scopes.
+
+#### Request body
+
+Send `application/json` with these fields.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | The contact's full name. At most 255 characters. |
+| `email` | string (email) or null | No | Must be unique in contacts.email. |
+| `status` | string, one of `lead`, `customer` | Yes |  |
+| `company_id` | integer (int64) or null | No | Must exist in companies.id. |
+| `website` | string (uri) | No |  |
+| `tags` | Array of string | No | At most 10 items. Items must be distinct. Each item: At most 50 characters. |
+| `birth_date` | string (date) or null | No |  |
+| `score` | integer (int64) | No | Minimum 0. Maximum 100. |
+| `address` | Object or null | No |  |
+| `address.street` | string | Yes | At most 255 characters. |
+| `address.city` | string | Yes |  |
+| `address.country` | string | Yes | Exactly 2 characters. |
+| `notes` | string | No | Required in some cases. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 201 | Object with `data` ([Contact](#contact)) | Created |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 403 | [Error](#error) | The request isn't allowed to do this. |
+| 422 | [ValidationError](#validationerror) | The input failed validation. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+### Contact by slug
+
+`GET /api/v1/contacts/by-slug/{contact}`
+
+Requires the `contacts:read` scope.
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `contact` | string | Yes | The contact's slug. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | [Contact](#contact) | OK |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 403 | [Error](#error) | The request isn't allowed to do this. |
+| 404 | [Error](#error) | A record in the path doesn't exist. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+### Show contact
+
+`GET /api/v1/contacts/{contact}`
+
+Requires the `contacts:read` scope.
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `contact` | integer (int64) | Yes | The contact's ID. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | Object with `data` ([Contact](#contact)) | OK |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 403 | [Error](#error) | The request isn't allowed to do this. |
+| 404 | [Error](#error) | A record in the path doesn't exist. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+### Update contact
+
+`PATCH /api/v1/contacts/{contact}`
+
+Requires the `contacts:read` and `contacts:write` scopes.
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `contact` | integer (int64) | Yes | The contact's ID. |
+
+#### Request body
+
+Send `application/json` with these fields.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | No | At most 255 characters. |
+| `email` | string (email) or null | No | Must be unique in contacts.email. |
+| `status` | string, one of `lead`, `customer`, `archived` | No |  |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | Object with `data` ([Contact](#contact)) | OK |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 403 | [Error](#error) | The request isn't allowed to do this. |
+| 404 | [Error](#error) | A record in the path doesn't exist. |
+| 422 | [ValidationError](#validationerror) | The input failed validation. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+### Delete contact
+
+`DELETE /api/v1/contacts/{contact}`
+
+Requires the `contacts:read` and `contacts:write` scopes.
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `contact` | integer (int64) | Yes | The contact's ID. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 204 | None | No Content |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 403 | [Error](#error) | The request isn't allowed to do this. |
+| 404 | [Error](#error) | A record in the path doesn't exist. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+### Moves a contact out of the active list
+
+`POST /api/v1/contacts/{contact}/archive`
+
+An archived contact keeps its notes and tasks and can be restored later.
+
+Requires the `contacts:read` and `contacts:write` scopes.
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `contact` | integer (int64) | Yes | The contact's ID. |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | Object with `data` ([Contact](#contact)) | OK |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 403 | [Error](#error) | The request isn't allowed to do this. |
+| 404 | [Error](#error) | A record in the path doesn't exist. |
+| 409 | [Error](#error) | Conflict |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+## Me
+
+### Show me
+
+`GET /api/v1/me`
+
+Requires authentication.
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | Object with `data` ([User](#user)) | OK |
+| 401 | [Error](#error) | The request has no valid bearer token. |
+| 429 | [Error](#error) | Too many requests. Wait for the time in the Retry-After header. |
+
+## Schemas
+
+### Company
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | integer (int64) | Yes |  |
+| `name` | string | Yes |  |
+| `domain` | string or null | Yes |  |
+| `created_at` | string (date-time) | Yes |  |
+| `updated_at` | string (date-time) | Yes |  |
+
+### CompanyPage
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `current_page` | integer | Yes |  |
+| `data` | Array of [Company](#company) | Yes |  |
+| `first_page_url` | string | Yes |  |
+| `from` | integer or null | Yes |  |
+| `last_page` | integer | Yes |  |
+| `last_page_url` | string | Yes |  |
+| `links` | Array of objects | Yes |  |
+| `links[].url` | string or null | Yes |  |
+| `links[].label` | string | Yes |  |
+| `links[].page` | integer or null | No |  |
+| `links[].active` | boolean | Yes |  |
+| `next_page_url` | string or null | Yes |  |
+| `path` | string | Yes |  |
+| `per_page` | integer | Yes |  |
+| `prev_page_url` | string or null | Yes |  |
+| `to` | integer or null | Yes |  |
+| `total` | integer | Yes |  |
+
+### Contact
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | integer (int64) | Yes |  |
+| `company_id` | integer (int64) or null | Yes |  |
+| `name` | string | Yes |  |
+| `email` | string or null | Yes |  |
+| `status` | string, one of `lead`, `customer`, `archived` | Yes |  |
+| `slug` | string | Yes |  |
+| `birth_date` | string (date-time) or null | Yes |  |
+| `created_at` | string (date-time) | Yes |  |
+| `updated_at` | string (date-time) | Yes |  |
+| `company` | [Company](#company) or null | No |  |
+
+### ContactCursorPage
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `data` | Array of [Contact](#contact) | Yes |  |
+| `path` | string | Yes |  |
+| `per_page` | integer | Yes |  |
+| `next_cursor` | string or null | Yes |  |
+| `next_page_url` | string or null | Yes |  |
+| `prev_cursor` | string or null | Yes |  |
+| `prev_page_url` | string or null | Yes |  |
+
+### Error
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `message` | string | Yes |  |
+
+### User
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | integer (int64) | Yes |  |
+| `name` | string | Yes |  |
+| `email` | string | Yes |  |
+
+### ValidationError
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `message` | string | Yes |  |
+| `errors` | Map of string to Array of string | Yes | The messages for each invalid field, keyed by its path, such as address.city or tags.0. |

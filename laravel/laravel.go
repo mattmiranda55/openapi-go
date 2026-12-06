@@ -52,24 +52,24 @@ type Config struct {
 type Middleware struct {
 	// Responses are the error statuses the middleware may answer with, such
 	// as 401 for authentication or 429 for a rate limit.
-	Responses []int
+	Responses []int `json:"responses"`
 	// Security names a scheme in SecuritySchemes that the middleware
 	// enforces.
-	Security string
+	Security string `json:"security"`
 	// Scopes reads the middleware's string arguments in the route file as
 	// the scopes its security requirement lists. The route list only holds
 	// the middleware's type name, so the arguments come from the source.
-	Scopes bool
+	Scopes bool `json:"scopes"`
 }
 
 type ResponseHelper struct {
 	// Func is the helper's qualified name, such as "app/support/api.Item".
-	Func string
+	Func string `json:"func"`
 	// Status is the status the helper responds with.
-	Status int
+	Status int `json:"status"`
 	// Wrap names the property the helper nests its first argument under,
 	// such as "data". When empty, the argument is the whole body.
-	Wrap string
+	Wrap string `json:"wrap"`
 }
 
 // Generate builds the document. It fails when the packages don't load or a

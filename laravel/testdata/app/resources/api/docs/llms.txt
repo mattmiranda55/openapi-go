@@ -1,0 +1,21 @@
+# Sample API
+
+> Reference for the Sample API, version 1.0.0.
+
+Base URL: `https://example.test`.
+Authenticate with an `Authorization: Bearer <token>` header. Token format: token.
+
+## Endpoints
+
+- [Companies](companies.md): List companies, Create company, Show company, Update company, Delete company
+- [Contacts](contacts.md): List contacts, Create contact, Contact by slug, Show contact, Update contact, Delete contact, Moves a contact out of the active list
+- [Me](me.md): Show me
+
+## Reference
+
+- [Schemas](schemas.md): The objects that requests and responses use
+
+## Optional
+
+- [OpenAPI document](../openapi.json): The OpenAPI 3.1 document these pages come from
+- [Everything in one file](llms-full.txt): Every endpoint and schema on one page
