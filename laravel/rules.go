@@ -11,6 +11,7 @@ import (
 
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mattmiranda55/openapi-go/internal/naming"
 	"github.com/mattmiranda55/openapi-go/openapi"
 	"github.com/mattmiranda55/openapi-go/schema"
 )
@@ -492,7 +493,7 @@ func (g *generator) applyRule(s *openapi.Schema, r fieldRule, f schema.Field) {
 		if len(r.TypeArgs) > 0 {
 			column := str(0)
 			if column == "" {
-				column = snake(f.Var.Name())
+				column = naming.Snake(f.Var.Name())
 			}
 			t.AddDescription("Must be unique in " + tableName(r.TypeArgs[0]) + "." + column + ".")
 		}
@@ -585,7 +586,7 @@ func (g *generator) jsonName(v *types.Var) string {
 		return name
 	}
 
-	return snake(v.Name())
+	return naming.Snake(v.Name())
 }
 
 func formatNum(v float64) string {

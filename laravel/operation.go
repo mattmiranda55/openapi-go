@@ -11,6 +11,7 @@ import (
 
 	"go.laravel.com/web"
 
+	"github.com/mattmiranda55/openapi-go/internal/naming"
 	"github.com/mattmiranda55/openapi-go/internal/source"
 	"github.com/mattmiranda55/openapi-go/openapi"
 )
@@ -132,9 +133,9 @@ func (g *generator) pathParameter(route web.Route, p pathParam, a *analysis) *op
 		if label == "id" {
 			label = "ID"
 		} else {
-			label = words(label)
+			label = naming.Words(label)
 		}
-		param.Description = "The " + words(p.Name) + "'s " + label + "."
+		param.Description = "The " + naming.Words(p.Name) + "'s " + label + "."
 		return param
 	}
 	if a.ints[p.Name] {
@@ -154,7 +155,7 @@ func modelField(t types.Type, column string) *types.Var {
 	for i := range st.NumFields() {
 		f := st.Field(i)
 		dbName, _, _ := strings.Cut(reflect.StructTag(st.Tag(i)).Get("db"), ",")
-		if dbName == column || (dbName == "" && snake(f.Name()) == column) {
+		if dbName == column || (dbName == "" && naming.Snake(f.Name()) == column) {
 			return f
 		}
 	}
