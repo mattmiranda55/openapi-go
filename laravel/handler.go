@@ -87,7 +87,7 @@ func (a *analysis) function(decl *ast.FuncDecl, params *types.TypeParamList, arg
 	}
 	seen[decl] = true
 
-	ctx := &scope{info: a.g.prog.Info(decl),params: params, args: args, depth: depth}
+	ctx := &scope{info: a.g.prog.Info(decl), params: params, args: args, depth: depth}
 	ast.Inspect(decl.Body, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncLit:
