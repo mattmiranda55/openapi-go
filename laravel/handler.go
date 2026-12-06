@@ -63,7 +63,7 @@ func (g *generator) analyze(decl *ast.FuncDecl) *analysis {
 			continue
 		}
 		for _, name := range []string{"Authorize", "Rules"} {
-			if _, m := g.prog.method(t, name); m != nil {
+			if _, m := g.prog.Method(t, name); m != nil {
 				a.function(m, nil, nil, false, 1)
 			}
 		}
@@ -87,7 +87,7 @@ func (a *analysis) function(decl *ast.FuncDecl, params *types.TypeParamList, arg
 	}
 	seen[decl] = true
 
-	ctx := &scope{info: a.g.prog.info(decl), params: params, args: args, depth: depth}
+	ctx := &scope{info: a.g.prog.Info(decl),params: params, args: args, depth: depth}
 	ast.Inspect(decl.Body, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncLit:
@@ -343,7 +343,7 @@ func (a *analysis) call(s *scope, c *ast.CallExpr) {
 				a.paginator = "page"
 			}
 		}
-		if decl := a.g.prog.decls[callee.fn]; decl != nil {
+		if decl := a.g.prog.Decls[callee.fn]; decl != nil {
 			a.function(decl, callee.fn.Signature().TypeParams(), callee.typeArgs, false, s.depth+1)
 		}
 	}
@@ -426,7 +426,7 @@ func (a *analysis) responseCall(s *scope, c *ast.CallExpr, callee call, status i
 		add(or(http.StatusFound), "", nil)
 	case pkgWeb + ".Fail", pkgWeb + ".Abort", pkgWeb + ".Abortf", pkgWeb + ".Invalid", pkgWeb + ".InvalidErrors":
 	default:
-		if decl := a.g.prog.decls[callee.fn]; decl != nil {
+		if decl := a.g.prog.Decls[callee.fn]; decl != nil {
 			a.function(decl, callee.fn.Signature().TypeParams(), callee.typeArgs, true, s.depth+1)
 		}
 	}

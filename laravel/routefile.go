@@ -7,6 +7,8 @@ import (
 	"slices"
 
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/mattmiranda55/openapi-go/internal/source"
 )
 
 const pkgRouting = "go.laravel.com/routing"
@@ -73,10 +75,10 @@ type routeScanner struct {
 	results []registration
 }
 
-func scanRoutes(p *program) []registration {
+func scanRoutes(p *source.Program) []registration {
 	var all []registration
-	for _, path := range slices.Sorted(mapsKeys(p.packages)) {
-		pkg := p.packages[path]
+	for _, path := range slices.Sorted(mapsKeys(p.Packages)) {
+		pkg := p.Packages[path]
 		s := &routeScanner{
 			info:   pkg.TypesInfo,
 			defs:   map[types.Object]ast.Expr{},

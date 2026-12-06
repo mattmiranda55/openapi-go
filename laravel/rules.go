@@ -33,8 +33,8 @@ type fieldRules struct {
 // inline to ValidateInto or QueryInto, keyed by the struct field they name.
 func (g *generator) rulesOf(t types.Type, inline []ruleSource) map[*types.Var]*fieldRules {
 	sources := slices.Clone(inline)
-	if _, decl := g.prog.method(t, "Rules"); decl != nil {
-		info := g.prog.info(decl)
+	if _, decl := g.prog.Method(t, "Rules"); decl != nil {
+		info := g.prog.Info(decl)
 		ast.Inspect(decl.Body, func(n ast.Node) bool {
 			if c, ok := n.(*ast.CallExpr); ok {
 				sources = append(sources, ruleSource{Call: c, Info: info})
@@ -161,7 +161,7 @@ func (g *generator) requestObject(t types.Type, inline []ruleSource) *openapi.Sc
 	}
 	for _, f := range fields {
 		prop, sometimes := g.requestField(f.Var.Type())
-		if doc := g.prog.doc(f.Var); doc != "" {
+		if doc := g.prog.Doc(f.Var); doc != "" {
 			prop.AddDescription(doc)
 		}
 		required := false
@@ -231,7 +231,7 @@ func hasRules(g *generator, t types.Type) bool {
 	if _, ok := t.Underlying().(*types.Struct); !ok {
 		return false
 	}
-	fn, _ := g.prog.method(t, "Rules")
+	fn, _ := g.prog.Method(t, "Rules")
 
 	return fn != nil
 }
@@ -568,7 +568,7 @@ func (g *generator) sliceElements(info *types.Info, e ast.Expr) ([]ast.Expr, *ty
 	if !ok {
 		return nil, nil
 	}
-	init, ok := g.prog.vars[v]
+	init, ok := g.prog.Vars[v]
 	if !ok {
 		return nil, nil
 	}

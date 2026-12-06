@@ -11,11 +11,12 @@ import (
 
 	"go.laravel.com/web"
 
+	"github.com/mattmiranda55/openapi-go/internal/source"
 	"github.com/mattmiranda55/openapi-go/openapi"
 )
 
 func (g *generator) operation(route web.Route, method string, params []pathParam) (*openapi.Operation, error) {
-	fn, decl := g.prog.funcByName(route.Handler)
+	fn, decl := g.prog.FuncByName(route.Handler)
 	if decl == nil {
 		return nil, fmt.Errorf("can't find the handler %s in the loaded packages; load its package or exclude the route", route.Handler)
 	}
@@ -28,7 +29,7 @@ func (g *generator) operation(route web.Route, method string, params []pathParam
 		Tags:        []string{n.Tag},
 		Responses:   map[string]*openapi.Response{},
 	}
-	if doc := docText(decl.Doc, fn.Name()); doc != "" {
+	if doc := source.DocText(decl.Doc, fn.Name()); doc != "" {
 		op.Summary, op.Description = splitDoc(doc)
 	}
 

@@ -15,6 +15,7 @@ import (
 
 	"go.laravel.com/web"
 
+	"github.com/mattmiranda55/openapi-go/internal/source"
 	"github.com/mattmiranda55/openapi-go/openapi"
 	"github.com/mattmiranda55/openapi-go/schema"
 )
@@ -75,7 +76,7 @@ type ResponseHelper struct {
 // Generate builds the document. It fails when the packages don't load or a
 // route's handler can't be read, rather than writing a partial document.
 func Generate(ctx context.Context, cfg Config) (*openapi.Document, error) {
-	prog, err := load(ctx, cfg.Dir, cfg.Patterns)
+	prog, err := source.Load(ctx, cfg.Dir, cfg.Patterns)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +88,7 @@ func Generate(ctx context.Context, cfg Config) (*openapi.Document, error) {
 		responses: map[string]*openapi.Response{},
 		jsonNames: map[*types.Var]string{},
 	}
-	g.schemas.Doc = prog.doc
+	g.schemas.Doc = prog.Doc
 	g.schemas.Hooks = append(g.schemas.Hooks, laravelTypes)
 	g.registrations = scanRoutes(prog)
 
@@ -160,7 +161,7 @@ func Generate(ctx context.Context, cfg Config) (*openapi.Document, error) {
 
 type generator struct {
 	cfg           Config
-	prog          *program
+	prog          *source.Program
 	schemas       *schema.Generator
 	responses     map[string]*openapi.Response
 	registrations []registration

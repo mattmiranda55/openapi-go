@@ -1,4 +1,6 @@
-package laravel
+// Package source loads an application's packages with their syntax and type
+// information, and indexes the declarations the adapters look up.
+package source
 
 import (
 	"context"
@@ -12,24 +14,25 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// program holds the application's loaded packages and indexes over them.
-type program struct {
-	fset     *token.FileSet
-	packages map[string]*packages.Package
-	decls    map[*types.Func]*ast.FuncDecl
-	declPkg  map[*ast.FuncDecl]*packages.Package
+type Program struct {
+	Fset     *token.FileSet
+	Packages map[string]*packages.Package
+	Decls    map[*types.Func]*ast.FuncDecl
+	DeclPkg  map[*ast.FuncDecl]*packages.Package
+	Vars     map[*types.Var]VarInit
 	docs     map[token.Pos]string
-	vars     map[*types.Var]varInit
 }
 
-// varInit is a package-level variable's initial value, for reading the
+// VarInit is a package-level variable's initial value, for reading the
 // values of a slice such as var Stages = []Stage{StageLead, ...}.
-type varInit struct {
+type VarInit struct {
 	Expr ast.Expr
 	Info *types.Info
 }
 
-func load(ctx context.Context, dir string, patterns []string) (*program, error) {
+// Load loads the packages matching patterns, "./..." when empty, from dir. It
+// fails when any package has errors.
+func Load(ctx context.Context, dir string, patterns []string) (*Program, error) {
 	if len(patterns) == 0 {
 		patterns = []string{"./..."}
 	}
@@ -58,16 +61,16 @@ func load(ctx context.Context, dir string, patterns []string) (*program, error) 
 		return nil, fmt.Errorf("loading packages: no packages match %s in %s", strings.Join(patterns, " "), dir)
 	}
 
-	p := &program{
-		fset:     pkgs[0].Fset,
-		packages: map[string]*packages.Package{},
-		decls:    map[*types.Func]*ast.FuncDecl{},
-		declPkg:  map[*ast.FuncDecl]*packages.Package{},
+	p := &Program{
+		Fset:     pkgs[0].Fset,
+		Packages: map[string]*packages.Package{},
+		Decls:    map[*types.Func]*ast.FuncDecl{},
+		DeclPkg:  map[*ast.FuncDecl]*packages.Package{},
+		Vars:     map[*types.Var]VarInit{},
 		docs:     map[token.Pos]string{},
-		vars:     map[*types.Var]varInit{},
 	}
 	for _, pkg := range pkgs {
-		p.packages[pkg.PkgPath] = pkg
+		p.Packages[pkg.PkgPath] = pkg
 		for _, file := range pkg.Syntax {
 			p.index(pkg, file)
 		}
@@ -76,20 +79,20 @@ func load(ctx context.Context, dir string, patterns []string) (*program, error) 
 	return p, nil
 }
 
-func (p *program) index(pkg *packages.Package, file *ast.File) {
+func (p *Program) index(pkg *packages.Package, file *ast.File) {
 	for _, decl := range file.Decls {
 		switch decl := decl.(type) {
 		case *ast.FuncDecl:
 			if fn, ok := pkg.TypesInfo.Defs[decl.Name].(*types.Func); ok {
-				p.decls[fn] = decl
-				p.declPkg[decl] = pkg
+				p.Decls[fn] = decl
+				p.DeclPkg[decl] = pkg
 			}
 		case *ast.GenDecl:
 			for _, spec := range decl.Specs {
 				if vs, ok := spec.(*ast.ValueSpec); ok && len(vs.Names) == len(vs.Values) {
 					for i, name := range vs.Names {
 						if v, ok := pkg.TypesInfo.Defs[name].(*types.Var); ok {
-							p.vars[v] = varInit{Expr: vs.Values[i], Info: pkg.TypesInfo}
+							p.Vars[v] = VarInit{Expr: vs.Values[i], Info: pkg.TypesInfo}
 						}
 					}
 				}
@@ -101,16 +104,16 @@ func (p *program) index(pkg *packages.Package, file *ast.File) {
 				if doc == nil && len(decl.Specs) == 1 {
 					doc = decl.Doc
 				}
-				p.docs[ts.Name.Pos()] = docText(doc, "")
+				p.docs[ts.Name.Pos()] = DocText(doc, "")
 				ast.Inspect(ts.Type, func(n ast.Node) bool {
 					st, ok := n.(*ast.StructType)
 					if !ok {
 						return true
 					}
 					for _, field := range st.Fields.List {
-						text := docText(field.Doc, "")
+						text := DocText(field.Doc, "")
 						if text == "" {
-							text = docText(field.Comment, "")
+							text = DocText(field.Comment, "")
 						}
 						for _, name := range field.Names {
 							p.docs[name.Pos()] = text
@@ -123,22 +126,22 @@ func (p *program) index(pkg *packages.Package, file *ast.File) {
 	}
 }
 
-// doc returns the doc comment of a type or struct field declared in the
+// Doc returns the doc comment of a type or struct field declared in the
 // loaded packages.
-func (p *program) doc(obj types.Object) string {
+func (p *Program) Doc(obj types.Object) string {
 	return p.docs[obj.Pos()]
 }
 
-// funcByName finds a function from its qualified name, as web.Route.Handler
-// gives it: "app/handlers/contacts.Index".
-func (p *program) funcByName(qualified string) (*types.Func, *ast.FuncDecl) {
+// FuncByName finds a function from its qualified name, such as
+// "app/handlers/contacts.Index".
+func (p *Program) FuncByName(qualified string) (*types.Func, *ast.FuncDecl) {
 	slash := strings.LastIndex(qualified, "/")
 	dot := strings.Index(qualified[slash+1:], ".")
 	if dot < 0 {
 		return nil, nil
 	}
 	pkgPath, name := qualified[:slash+1+dot], qualified[slash+1+dot+1:]
-	pkg, ok := p.packages[pkgPath]
+	pkg, ok := p.Packages[pkgPath]
 	if !ok {
 		return nil, nil
 	}
@@ -147,11 +150,11 @@ func (p *program) funcByName(qualified string) (*types.Func, *ast.FuncDecl) {
 		return nil, nil
 	}
 
-	return fn, p.decls[fn]
+	return fn, p.Decls[fn]
 }
 
-// method finds the declaration of a method of t (or *t) by name.
-func (p *program) method(t types.Type, name string) (*types.Func, *ast.FuncDecl) {
+// Method finds the declaration of a method of t (or *t) by name.
+func (p *Program) Method(t types.Type, name string) (*types.Func, *ast.FuncDecl) {
 	obj, _, _ := types.LookupFieldOrMethod(types.NewPointer(t), true, nil, name)
 	fn, ok := obj.(*types.Func)
 	if !ok {
@@ -159,34 +162,25 @@ func (p *program) method(t types.Type, name string) (*types.Func, *ast.FuncDecl)
 	}
 	fn = fn.Origin()
 
-	return fn, p.decls[fn]
+	return fn, p.Decls[fn]
 }
 
-func (p *program) info(decl *ast.FuncDecl) *types.Info {
-	return p.declPkg[decl].TypesInfo
+func (p *Program) Info(decl *ast.FuncDecl) *types.Info {
+	return p.DeclPkg[decl].TypesInfo
 }
 
-// docText returns a comment group's text as one paragraph per blank-line
-// separated block. When name is set, a leading "Name " is dropped, so
-// "Archive moves a contact." reads "Moves a contact.".
-func docText(group *ast.CommentGroup, name string) string {
+// DocText returns a comment group's text. When name is set, a leading
+// "Name " is dropped, so "Archive moves a contact." reads "Moves a contact.".
+func DocText(group *ast.CommentGroup, name string) string {
 	if group == nil {
 		return ""
 	}
 	text := strings.TrimSpace(group.Text())
 	if name != "" {
-		if rest, ok := strings.CutPrefix(text, name+" "); ok {
-			text = upperFirst(rest)
+		if rest, ok := strings.CutPrefix(text, name+" "); ok && rest != "" {
+			text = strings.ToUpper(rest[:1]) + rest[1:]
 		}
 	}
 
 	return text
-}
-
-func upperFirst(s string) string {
-	if s == "" {
-		return s
-	}
-
-	return strings.ToUpper(s[:1]) + s[1:]
 }

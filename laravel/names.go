@@ -95,6 +95,14 @@ func words(s string) string {
 	return strings.NewReplacer("-", " ", "_", " ").Replace(s)
 }
 
+func upperFirst(s string) string {
+	if s == "" {
+		return s
+	}
+
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
 func title(s string) string {
 	parts := strings.Fields(s)
 	for i, p := range parts {
