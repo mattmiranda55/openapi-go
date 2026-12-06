@@ -180,7 +180,7 @@ func Archive(r *web.Request) *web.Response {
 }
 
 func BySlug(r *web.Request) *web.Response {
-	contact, err := model.FromRoute[models.Contact](r, "contact")
+	contact, err := model.Query[models.Contact]().With("company").FromRoute(r, "contact")
 	if err != nil {
 		return web.Fail(err)
 	}

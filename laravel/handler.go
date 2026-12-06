@@ -296,6 +296,19 @@ func (a *analysis) call(s *scope, c *ast.CallExpr) {
 			a.models[name] = callee.typeArg(0)
 		}
 		a.errors[http.StatusNotFound] = true
+	case pkgModel + ".Builder.FromRoute":
+		if sel, ok := ast.Unparen(c.Fun).(*ast.SelectorExpr); ok {
+			recv := types.Unalias(s.typeOf(sel.X))
+			if p, ok := recv.(*types.Pointer); ok {
+				recv = types.Unalias(p.Elem())
+			}
+			if n, ok := recv.(*types.Named); ok && n.TypeArgs().Len() > 0 {
+				if name := s.str(arg(1)); name != "" {
+					a.models[name] = n.TypeArgs().At(0)
+				}
+			}
+		}
+		a.errors[http.StatusNotFound] = true
 	case pkgWeb + ".Request.PathInt":
 		if name := s.str(arg(0)); name != "" {
 			a.ints[name] = true

@@ -106,7 +106,10 @@ func Generate(ctx context.Context, cfg Config) (*openapi.Document, error) {
 		}
 		methods := operationMethods(route.Methods)
 		if len(methods) == 0 {
-			g.warn("skipping %s: it answers every method", route.URI)
+			// Fallback routes answer every method and have no name.
+			if route.Name != "" {
+				g.warn("skipping %s: it answers every method", route.URI)
+			}
 			continue
 		}
 		path, params := pathOf(route.URI)
