@@ -4,13 +4,31 @@ Generates an OpenAPI 3.1 document from a Go API's source code. It reads routes, 
 
 The first supported router is [Laravel for Go](https://go.laravel.com).
 
-## Usage
+## Install
 
-Add the command to your application as a Go tool. Tools build separately, so the generator and its dependencies stay out of your application's binary.
+openapi-go needs Go 1.27 or later. Install it as a [Go tool](https://go.dev/doc/modules/managing-dependencies#tools) of your application by running this in the module root:
 
 ```sh
-go get -tool github.com/mattmiranda55/openapi-go/cmd/openapi
+go get -tool github.com/mattmiranda55/openapi-go/cmd/openapi@v0.2.0
 ```
+
+This adds a `tool` line to your `go.mod` and pins the version in its `require` block, so everyone on the project runs the same generator. Tools build separately from your application, so the generator and its dependencies stay out of your application's binary.
+
+Check that it's installed:
+
+```sh
+go tool openapi
+```
+
+It prints the list of commands. To upgrade later, run `go get -tool` again with the new version, or with `@latest`. To remove it, run `go get -tool github.com/mattmiranda55/openapi-go/cmd/openapi@none`.
+
+To try it without adding it to `go.mod`, run it from the module root with `go run`:
+
+```sh
+go run github.com/mattmiranda55/openapi-go/cmd/openapi@v0.2.0 generate
+```
+
+## Usage
 
 Add `openapi.config.json` to the module root:
 
