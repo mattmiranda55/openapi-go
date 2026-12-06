@@ -67,7 +67,7 @@ This writes the following under `output`:
 - `docs/llms.txt`, an [llms.txt](https://llmstxt.org) index of the pages
 - `docs/llms-full.txt`, every endpoint and schema on one page
 - `docs/<tag>.md`, one page per tag, and `docs/schemas.md`
-- `docs.go`, a package that embeds these files and serves them from `Handler()`, a plain `http.Handler`
+- `docs.go`, a package that embeds these files and serves them from `Handler()`, a plain `http.Handler`. `Spec()` returns the OpenAPI document's bytes for code that reads it at runtime.
 
 Mount the handler once. It serves each file by the last segment of the path, so mount it wherever the files should live. With Laravel for Go, in `routes/api.go`:
 

@@ -12,10 +12,7 @@ import (
 var update = flag.Bool("update", false, "rewrite the sample app's generated files")
 
 func TestSampleApp(t *testing.T) {
-	root, err := filepath.Abs("../laravel/testdata/app")
-	if err != nil {
-		t.Fatal(err)
-	}
+	root := "../laravel/testdata/app"
 	cfg, err := project.Load(filepath.Join(root, project.ConfigFile))
 	if err != nil {
 		t.Fatal(err)

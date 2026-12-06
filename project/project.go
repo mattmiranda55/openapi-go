@@ -94,6 +94,10 @@ func Load(path string) (*Config, error) {
 // Generate builds the files for the application whose module root is root.
 // The result is keyed by slash-separated paths relative to cfg.Output.
 func Generate(ctx context.Context, root string, cfg *Config, warn func(string)) (map[string][]byte, error) {
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
 	doc, err := document(ctx, root, cfg, warn)
 	if err != nil {
 		return nil, err

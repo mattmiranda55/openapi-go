@@ -12,6 +12,16 @@ import (
 //go:embed openapi.json docs
 var files embed.FS
 
+// Spec returns the OpenAPI document. Each call returns a new copy.
+func Spec() []byte {
+	data, err := files.ReadFile("openapi.json")
+	if err != nil {
+		panic(err)
+	}
+
+	return data
+}
+
 // Handler serves openapi.json, llms.txt, llms-full.txt and the Markdown pages
 // by the last segment of the request's path, so it may be mounted at any path,
 // such as "GET /docs/{file}".

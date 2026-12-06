@@ -52,6 +52,10 @@ func main() {
 // compiles and runs a small program inside the module, so the application's
 // startup code runs as it does for route:list.
 func Routes(ctx context.Context, dir, bootstrap string) ([]web.Route, error) {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
 	tmp, err := os.MkdirTemp(dir, ".openapi-routes-")
 	if err != nil {
 		return nil, err
