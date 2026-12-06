@@ -127,6 +127,9 @@ func Generate(ctx context.Context, cfg Config) (*openapi.Document, error) {
 			if n := opIDs[op.OperationID]; n > 1 {
 				op.OperationID += "." + strings.ToLower(method)
 			}
+			if method == http.MethodPatch && slices.Contains(route.Methods, http.MethodPut) {
+				op.Description = strings.TrimSpace(op.Description + "\n\nPUT works the same way.")
+			}
 			for _, tag := range op.Tags {
 				tags[tag] = true
 			}
@@ -181,11 +184,15 @@ func (g *generator) included(route web.Route) bool {
 	return !slices.ContainsFunc(g.cfg.Exclude, func(p string) bool { return match(p, route.URI) })
 }
 
-// operationMethods drops the HEAD that every GET route also answers.
+// operationMethods drops the HEAD that every GET route also answers, and the
+// PUT of a resource's update route, which also answers PATCH.
 func operationMethods(methods []string) []string {
 	var out []string
 	for _, m := range methods {
 		if m == http.MethodHead && slices.Contains(methods, http.MethodGet) {
+			continue
+		}
+		if m == http.MethodPut && slices.Contains(methods, http.MethodPatch) {
 			continue
 		}
 		out = append(out, m)

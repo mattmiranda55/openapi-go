@@ -32,6 +32,7 @@ func API(route *routing.Router, cfg *config.Config) {
 		Index:   companies.Index,
 		Store:   companies.Store,
 		Show:    companies.Show,
+		Update:  companies.Update,
 		Destroy: companies.Destroy,
 	})
 }

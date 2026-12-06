@@ -7,7 +7,7 @@ Authenticate with an `Authorization: Bearer <token>` header. Token format: token
 
 ## Endpoints
 
-- [Companies](https://example.test/api/v1/docs/companies.md): List companies, Create company, Show company, Delete company
+- [Companies](https://example.test/api/v1/docs/companies.md): List companies, Create company, Show company, Update company, Delete company
 - [Contacts](https://example.test/api/v1/docs/contacts.md): List contacts, Create contact, Contact by slug, Show contact, Update contact, Delete contact, Moves a contact out of the active list
 - [Me](https://example.test/api/v1/docs/me.md): Show me
 

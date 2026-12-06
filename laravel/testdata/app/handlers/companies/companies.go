@@ -55,6 +55,26 @@ func Show(r *web.Request) *web.Response {
 	return web.JSON(company).WithHeader("Cache-Control", "no-store")
 }
 
+func Update(r *web.Request) *web.Response {
+	company, err := model.FromRoute[models.Company](r, "company")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	form, err := r.Validate[CompanyForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	company.Name = form.Name
+	company.Domain = form.Domain
+	if err := model.Save(r, &company); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(company)
+}
+
 func Destroy(r *web.Request) *web.Response {
 	company, err := model.FromRoute[models.Company](r, "company")
 	if err != nil {
