@@ -69,6 +69,34 @@ func (g *Generator) Schema(t types.Type) *openapi.Schema {
 	return g.underlying(t, nil)
 }
 
+// Component adds a schema under components/schemas for a type that a hook
+// describes, and returns a $ref to it. key identifies the type, so a second
+// call for the same key returns the same reference without building again.
+func (g *Generator) Component(key, name string, build func() *openapi.Schema) *openapi.Schema {
+	if existing, ok := g.names[key]; ok {
+		return openapi.Ref(existing)
+	}
+	for i := 2; ; i++ {
+		other, ok := g.taken[name]
+		if !ok || other == key {
+			break
+		}
+		name = strings.TrimRight(name, "0123456789") + strconv.Itoa(i)
+	}
+	g.names[key] = name
+	g.taken[name] = key
+	g.Components[name] = &openapi.Schema{}
+	g.Components[name] = build()
+
+	return openapi.Ref(name)
+}
+
+// TypeName returns the short name of a type for use inside a component name,
+// such as "Contact" for *models.Contact or "ContactList" for []models.Contact.
+func TypeName(t types.Type) string {
+	return argName(t)
+}
+
 func (g *Generator) named(t *types.Named) *openapi.Schema {
 	if s, ok := marshaled(t); ok {
 		return s
@@ -303,15 +331,15 @@ func isByte(t types.Type) bool {
 }
 
 var known = map[string]func() *openapi.Schema{
-	"time.Time":     func() *openapi.Schema { return &openapi.Schema{Type: openapi.Types{"string"}, Format: "date-time"} },
-	"time.Duration": func() *openapi.Schema { return &openapi.Schema{Type: openapi.Types{"integer"}, Format: "int64"} },
+	"time.Time":                func() *openapi.Schema { return &openapi.Schema{Type: openapi.Types{"string"}, Format: "date-time"} },
+	"time.Duration":            func() *openapi.Schema { return &openapi.Schema{Type: openapi.Types{"integer"}, Format: "int64"} },
 	"encoding/json.RawMessage": func() *openapi.Schema { return &openapi.Schema{} },
 	"github.com/google/uuid.UUID": func() *openapi.Schema {
 		return &openapi.Schema{Type: openapi.Types{"string"}, Format: "uuid"}
 	},
-	"net/netip.Addr":   func() *openapi.Schema { return openapi.Type("string") },
-	"net/url.URL":      func() *openapi.Schema { return &openapi.Schema{Type: openapi.Types{"string"}, Format: "uri"} },
-	"math/big.Int":     func() *openapi.Schema { return openapi.Type("integer") },
+	"net/netip.Addr":          func() *openapi.Schema { return openapi.Type("string") },
+	"net/url.URL":             func() *openapi.Schema { return &openapi.Schema{Type: openapi.Types{"string"}, Format: "uri"} },
+	"math/big.Int":            func() *openapi.Schema { return openapi.Type("integer") },
 	"database/sql.NullString": func() *openapi.Schema { return openapi.Nullable(openapi.Type("string")) },
 	"database/sql.NullInt64": func() *openapi.Schema {
 		return openapi.Nullable(&openapi.Schema{Type: openapi.Types{"integer"}, Format: "int64"})

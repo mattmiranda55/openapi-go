@@ -208,6 +208,13 @@ func Object(props ...any) *Schema {
 	return s
 }
 
+// WithRequired marks every property required and returns the schema.
+func (s *Schema) WithRequired() *Schema {
+	s.Required = s.Properties.Keys()
+
+	return s
+}
+
 // MarshalJSON writes an empty scope list as [] rather than null.
 func (r SecurityRequirement) MarshalJSON() ([]byte, error) {
 	out := make(map[string][]string, len(r))
