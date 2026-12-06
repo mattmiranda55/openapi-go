@@ -1,0 +1,20 @@
+# Sample
+
+> Reference for the Sample, version 1.0.0.
+
+Authenticate with an `Authorization: Bearer <token>` header.
+
+## Endpoints
+
+- [Health](health.md): Health
+- [Posts](posts.md): Publishes a post for the signed in user
+- [Users](users.md): List users, Create user, Get user, Update user, Delete user
+
+## Reference
+
+- [Schemas](schemas.md): The objects that requests and responses use
+
+## Optional
+
+- [OpenAPI document](openapi.json): The OpenAPI 3.1 document these pages come from
+- [Everything in one file](llms-full.txt): Every endpoint and schema on one page

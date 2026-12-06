@@ -11,6 +11,7 @@ import (
 
 	"go.laravel.com/web"
 
+	"github.com/mattmiranda55/openapi-go/adapter"
 	"github.com/mattmiranda55/openapi-go/internal/naming"
 	"github.com/mattmiranda55/openapi-go/internal/source"
 	"github.com/mattmiranda55/openapi-go/openapi"
@@ -69,7 +70,7 @@ func (g *generator) operation(route web.Route, method string, params []pathParam
 	var schemes []string
 	for _, name := range route.Middleware {
 		for _, key := range slices.Sorted(mapsKeys(g.cfg.Middleware)) {
-			if !match(key, name) {
+			if !adapter.Match(key, name) {
 				continue
 			}
 			m := g.cfg.Middleware[key]

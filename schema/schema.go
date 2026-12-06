@@ -363,6 +363,21 @@ func wellKnown(t types.Type) (*openapi.Schema, bool) {
 	return build(), true
 }
 
+// Opaque reports whether t gets a fixed schema rather than one built from its
+// fields, such as time.Time or a type with its own MarshalJSON.
+func Opaque(t types.Type) bool {
+	if _, ok := wellKnown(t); ok {
+		return true
+	}
+	n, ok := types.Unalias(t).(*types.Named)
+	if !ok {
+		return false
+	}
+	_, ok = marshaled(n)
+
+	return ok
+}
+
 // marshaled handles a type that writes its own JSON. A text marshaler always
 // becomes a string. Any other JSON marshaler could write anything, so it gets
 // an empty schema unless a hook knows its shape.

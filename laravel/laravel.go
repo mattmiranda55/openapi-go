@@ -15,6 +15,7 @@ import (
 
 	"go.laravel.com/web"
 
+	"github.com/mattmiranda55/openapi-go/adapter"
 	"github.com/mattmiranda55/openapi-go/internal/source"
 	"github.com/mattmiranda55/openapi-go/openapi"
 	"github.com/mattmiranda55/openapi-go/schema"
@@ -40,27 +41,16 @@ type Config struct {
 
 	// Middleware describes what each middleware adds to an operation, keyed
 	// by its name in web.Route.Middleware. A key may use "*" to match any
-	// text, as in "go.laravel.com/auth.via[*]".
-	Middleware map[string]Middleware
+	// text, as in "go.laravel.com/auth.via[*]". Scopes come from the
+	// middleware's string arguments in the route file, since the route list
+	// only holds its type name.
+	Middleware map[string]adapter.Middleware
 	// Responses lists the application's own response helpers.
 	Responses []ResponseHelper
 
 	// Warn receives problems that don't stop generation, such as a route
 	// whose handler can't be found in the loaded packages.
 	Warn func(message string)
-}
-
-type Middleware struct {
-	// Responses are the error statuses the middleware may answer with, such
-	// as 401 for authentication or 429 for a rate limit.
-	Responses []int `json:"responses"`
-	// Security names a scheme in SecuritySchemes that the middleware
-	// enforces.
-	Security string `json:"security"`
-	// Scopes reads the middleware's string arguments in the route file as
-	// the scopes its security requirement lists. The route list only holds
-	// the middleware's type name, so the arguments come from the source.
-	Scopes bool `json:"scopes"`
 }
 
 type ResponseHelper struct {
@@ -178,11 +168,11 @@ func (g *generator) included(route web.Route) bool {
 	if route.Standard || route.Handler == "" {
 		return false
 	}
-	if len(g.cfg.Include) > 0 && !slices.ContainsFunc(g.cfg.Include, func(p string) bool { return match(p, route.URI) }) {
+	if len(g.cfg.Include) > 0 && !slices.ContainsFunc(g.cfg.Include, func(p string) bool { return adapter.Match(p, route.URI) }) {
 		return false
 	}
 
-	return !slices.ContainsFunc(g.cfg.Exclude, func(p string) bool { return match(p, route.URI) })
+	return !slices.ContainsFunc(g.cfg.Exclude, func(p string) bool { return adapter.Match(p, route.URI) })
 }
 
 // operationMethods drops the HEAD that every GET route also answers, and the
@@ -235,28 +225,6 @@ func pathOf(uri string) (string, []pathParam) {
 	}
 
 	return strings.Join(segments, "/"), params
-}
-
-// match reports whether text matches pattern, where "*" matches any run of
-// characters, slashes included.
-func match(pattern, text string) bool {
-	parts := strings.Split(pattern, "*")
-	if len(parts) == 1 {
-		return pattern == text
-	}
-	if !strings.HasPrefix(text, parts[0]) {
-		return false
-	}
-	text = text[len(parts[0]):]
-	for _, part := range parts[1 : len(parts)-1] {
-		i := strings.Index(text, part)
-		if i < 0 {
-			return false
-		}
-		text = text[i+len(part):]
-	}
-
-	return strings.HasSuffix(text, parts[len(parts)-1])
 }
 
 func mapsKeys[V any](m map[string]V) func(func(string) bool) {

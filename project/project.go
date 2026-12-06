@@ -15,17 +15,19 @@ import (
 
 	"golang.org/x/mod/modfile"
 
+	"github.com/mattmiranda55/openapi-go/adapter"
 	"github.com/mattmiranda55/openapi-go/laravel"
 	"github.com/mattmiranda55/openapi-go/markdown"
 	"github.com/mattmiranda55/openapi-go/openapi"
+	"github.com/mattmiranda55/openapi-go/router"
 )
 
 // ConfigFile is the config's name in the application's module root.
 const ConfigFile = "openapi.config.json"
 
 type Config struct {
-	// Framework names the adapter that reads the application. "laravel" is
-	// the only one so far.
+	// Framework names the adapter that reads the application: "gin",
+	// "echo", "fiber", "chi", "net/http" or "laravel".
 	Framework string `json:"framework"`
 	// Output is the directory, relative to the module root, that the files
 	// are written to. It becomes a Go package.
@@ -42,6 +44,15 @@ type Config struct {
 	Include []string `json:"include"`
 	// Exclude drops routes whose URI matches one of these patterns.
 	Exclude []string `json:"exclude"`
+	// Patterns are the package patterns to load, "./..." when empty.
+	Patterns []string `json:"patterns"`
+	// Middleware describes what each middleware adds to the operations it
+	// wraps, keyed by its qualified name.
+	Middleware map[string]adapter.Middleware `json:"middleware"`
+	// ValidateTag is the struct tag holding validation rules, for the
+	// adapters other than laravel. It's "binding" for gin and "validate"
+	// for the others when empty.
+	ValidateTag string `json:"validateTag"`
 
 	Docs    markdown.Options `json:"docs"`
 	Laravel *Laravel         `json:"laravel"`
@@ -50,10 +61,8 @@ type Config struct {
 type Laravel struct {
 	// Bootstrap is the import path of the package whose Options function
 	// builds the application. It's "<module>/bootstrap" when empty.
-	Bootstrap  string                        `json:"bootstrap"`
-	Patterns   []string                      `json:"patterns"`
-	Middleware map[string]laravel.Middleware `json:"middleware"`
-	Responses  []laravel.ResponseHelper      `json:"responses"`
+	Bootstrap string                   `json:"bootstrap"`
+	Responses []laravel.ResponseHelper `json:"responses"`
 }
 
 // Load reads the config at path and rejects fields it doesn't know.
@@ -78,6 +87,10 @@ func Load(path string) (*Config, error) {
 	case "laravel":
 		if cfg.Laravel == nil {
 			cfg.Laravel = &Laravel{}
+		}
+	case "gin", "echo", "fiber", "chi", "net/http":
+		if cfg.Laravel != nil {
+			return nil, fmt.Errorf("%s: the laravel section only applies to framework laravel", path)
 		}
 	case "":
 		return nil, fmt.Errorf("%s: framework is required", path)
@@ -141,15 +154,33 @@ func document(ctx context.Context, root string, cfg *Config, warn func(string)) 
 
 		return laravel.Generate(ctx, laravel.Config{
 			Dir:             root,
-			Patterns:        cfg.Laravel.Patterns,
+			Patterns:        cfg.Patterns,
 			Routes:          routes,
 			Include:         cfg.Include,
 			Exclude:         cfg.Exclude,
 			Info:            cfg.Info,
 			Servers:         cfg.Servers,
 			SecuritySchemes: cfg.SecuritySchemes,
-			Middleware:      cfg.Laravel.Middleware,
+			Middleware:      cfg.Middleware,
 			Responses:       cfg.Laravel.Responses,
+			Warn:            warn,
+		})
+	case "gin", "echo", "fiber", "chi", "net/http":
+		module, err := modulePath(root)
+		if err != nil {
+			return nil, err
+		}
+		return router.Generate(ctx, router.Config{
+			Dir:             root,
+			Patterns:        cfg.Patterns,
+			Include:         cfg.Include,
+			Exclude:         cfg.Exclude,
+			SkipPackages:    []string{module + "/" + filepath.ToSlash(filepath.Clean(cfg.Output))},
+			Info:            cfg.Info,
+			Servers:         cfg.Servers,
+			SecuritySchemes: cfg.SecuritySchemes,
+			Middleware:      cfg.Middleware,
+			ValidateTag:     cfg.ValidateTag,
 			Warn:            warn,
 		})
 	}

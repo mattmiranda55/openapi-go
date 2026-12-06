@@ -1,0 +1,12 @@
+{
+  "framework": "chi",
+  "output": "api",
+  "info": {"title": "Sample", "version": "1.0.0"},
+  "securitySchemes": {
+    "bearer": {"type": "http", "scheme": "bearer"}
+  },
+  "middleware": {
+    "app.auth": {"responses": [401], "security": "bearer"},
+    "app.requireScope": {"responses": [403], "security": "bearer", "scopes": true}
+  }
+}

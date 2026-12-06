@@ -7,13 +7,13 @@
     "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "token"}
   },
   "include": ["/api/v1/*"],
+  "middleware": {
+    "app/middleware.Authenticate": {"responses": [401], "security": "bearer"},
+    "app/middleware.RequireScope": {"responses": [403], "security": "bearer", "scopes": true},
+    "go.laravel.com/middleware.Throttle": {"responses": [429]}
+  },
   "docs": {"spec": "../openapi.json"},
   "laravel": {
-    "middleware": {
-      "app/middleware.Authenticate": {"responses": [401], "security": "bearer"},
-      "app/middleware.RequireScope": {"responses": [403], "security": "bearer", "scopes": true},
-      "go.laravel.com/middleware.Throttle": {"responses": [429]}
-    },
     "responses": [
       {"func": "app/support/api.Item", "status": 200, "wrap": "data"},
       {"func": "app/support/api.Created", "status": 201, "wrap": "data"},

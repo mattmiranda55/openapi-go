@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/mattmiranda55/openapi-go/adapter"
 	"github.com/mattmiranda55/openapi-go/laravel"
 	"github.com/mattmiranda55/openapi-go/openapi"
 )
@@ -34,7 +35,7 @@ func TestSampleApp(t *testing.T) {
 		SecuritySchemes: map[string]*openapi.SecurityScheme{
 			"bearer": {Type: "http", Scheme: "bearer", BearerFormat: "token"},
 		},
-		Middleware: map[string]laravel.Middleware{
+		Middleware: map[string]adapter.Middleware{
 			"app/middleware.Authenticate":        {Responses: []int{401}, Security: "bearer"},
 			"app/middleware.RequireScope":        {Responses: []int{403}, Security: "bearer", Scopes: true},
 			"go.laravel.com/middleware.Throttle": {Responses: []int{429}},

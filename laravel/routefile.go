@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/tools/go/types/typeutil"
 
+	"github.com/mattmiranda55/openapi-go/adapter"
 	"github.com/mattmiranda55/openapi-go/internal/source"
 )
 
@@ -306,7 +307,7 @@ func scopesFor(regs []registration, handler, name string) []string {
 			continue
 		}
 		for _, m := range reg.Middleware {
-			if match(name, m.Name()) {
+			if adapter.Match(name, m.Name()) {
 				for _, scope := range m.Strings() {
 					if !slices.Contains(scopes, scope) {
 						scopes = append(scopes, scope)

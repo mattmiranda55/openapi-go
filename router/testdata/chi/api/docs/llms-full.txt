@@ -1,0 +1,167 @@
+# Sample
+
+> Reference for the Sample, version 1.0.0.
+
+Authenticate with an `Authorization: Bearer <token>` header.
+
+## Health
+
+### Health
+
+`GET /health`
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | string | OK |
+
+## Posts
+
+### Publishes a post for the signed in user
+
+`POST /api/v1/posts`
+
+Requires the `posts:write` scope.
+
+#### Header parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `Idempotency-Key` | string | No |  |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 201 | [Post](#post) | Created |
+| 400 | [APIError](#apierror) | Bad Request |
+| 401 | string | Unauthorized |
+| 403 | string | Forbidden |
+
+## Users
+
+### List users
+
+`GET /api/v1/users`
+
+#### Query parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `page` | integer (int64) | No |  |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | Object with `data` (Array of [User](#user)), `page` (integer (int64)) | OK |
+| 400 | [APIError](#apierror) | Bad Request |
+
+### Create user
+
+`POST /api/v1/users`
+
+Requires authentication.
+
+#### Request body
+
+Send `application/json`: [CreateUserRequest](#createuserrequest).
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 201 | [User](#user) | Created |
+| 400 | [APIError](#apierror) | Bad Request |
+| 401 | string | Unauthorized |
+
+### Get user
+
+`GET /api/v1/users/{id}`
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | integer (int64) | Yes |  |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | [User](#user) | OK |
+| 404 | string | Not Found |
+
+### Update user
+
+`PUT /api/v1/users/{id}`
+
+Requires authentication.
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | string | Yes |  |
+
+#### Request body
+
+Send `application/json`: [CreateUserRequest](#createuserrequest).
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 200 | [User](#user) | OK |
+| 400 | [APIError](#apierror) | Bad Request |
+| 401 | string | Unauthorized |
+
+### Delete user
+
+`DELETE /api/v1/users/{id}`
+
+Requires authentication.
+
+#### Path parameters
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | string | Yes |  |
+
+#### Responses
+
+| Status | Body | Description |
+| --- | --- | --- |
+| 204 | None | No Content |
+| 401 | string | Unauthorized |
+
+## Schemas
+
+### APIError
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `message` | string | Yes |  |
+
+### CreateUserRequest
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | At least 2 characters. At most 100 characters. |
+| `email` | string (email) | Yes |  |
+
+### Post
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | integer (int64) | Yes |  |
+| `title` | string | Yes |  |
+
+### User
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | integer (int64) | Yes |  |
+| `name` | string | Yes |  |
+| `email` | string | Yes |  |
